@@ -1,4 +1,4 @@
-param([switch]$InstallOnly, [switch]$ChangeKey)
+param([switch]$InstallOnly, [switch]$ChangeKey, [switch]$Gui)
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Root = Join-Path $HOME '.sub2api-imagegen'
@@ -60,5 +60,6 @@ if (-not (Get-Command codex -ErrorAction SilentlyContinue) -and
 $Options = @()
 if ($InstallOnly) { $Options += '--install-only' }
 if ($ChangeKey) { $Options += '--change-key' }
+if ($Gui) { $Options += '--gui' }
 & $Python $Setup @Options
 exit $LASTEXITCODE
