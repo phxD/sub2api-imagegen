@@ -2,22 +2,26 @@
 
 在 Codex 中通过自己的 Sub2API 生成图片、用参考图编辑，或上传 PNG 遮罩进行局部修改。默认模型为 `gpt-image-2.6-sunburst`，尺寸默认 `auto`，质量默认 `low`。支持 macOS 和 Windows，使用 Python 标准库。
 
-## 安装
+## Windows / macOS 一键部署
 
-需要 Codex、Python 3.9 或以上，以及已开启生图权限的 Sub2API 客户端 Key。下载本仓库后，把 `skills/sub2api-imagegen` 整个目录复制到下表对应位置。也可以在团队项目里放到 `.agents/skills/sub2api-imagegen`。安装后打开项目并新建一个 Codex 会话。
+1. 打开仓库，点 **Code → Download ZIP**，解压完整压缩包。仓库是私有时，使用有访问权限的 GitHub 账号下载。
+2. 按系统双击安装入口。
 
-| 系统 | 个人技能安装路径 | Python 启动命令 |
-| --- | --- | --- |
-| macOS | `~/.agents/skills/sub2api-imagegen/` | `python3` |
-| Windows | `%USERPROFILE%\.agents\skills\sub2api-imagegen\` | `py -3` 或 `python` |
+   | 系统 | 安装入口 |
+   | --- | --- |
+   | macOS | `Install-Mac.command` |
+   | Windows | `Install-Windows.cmd` |
 
-给 Codex 的启动环境设置 `SUB2API_BASE_URL` 和 `SUB2API_API_KEY`。Base URL 填自己的 HTTPS 网关，可含 `/v1`。如果后台给模型配置了别名，可设置 `SUB2API_IMAGE_MODEL`。修改启动环境后，重新打开会话所在的客户端。
+3. 首次按提示输入自己的 **Sub2API HTTPS 网关地址**和**客户端 Key**。Key 从终端输入时不会回显，并保存在 macOS 钥匙串或 Windows 凭据管理器。
+4. 打开 Codex 的新会话，输入 `$sub2api-imagegen`。如果安装器刚补装了 Codex CLI，首次启动时用自己的账号登录。
 
-macOS 也可在钥匙串保存 Key。把示例服务名里的 `gateway.example.com` 替换为你自己的网关主机名。如果使用了非默认端口，则在主机名后加端口。命令会提示输入 Key。
+安装器复用 Python 3.10 及以上版本；缺少时，通过 Astral 官方 uv 安装独立的 Python 3.12。未检测到 Codex 客户端或 CLI 时，使用 OpenAI 官方安装程序补装 CLI。安装在当前用户目录，不需要 Git、Node.js 或管理员权限。首次下载依赖需要联网。安装过程不调用生图接口。 如果 macOS 无法双击启动，打开解压后的目录，在终端执行 `bash ./Install-Mac.command`。
 
-```zsh
-security add-generic-password -U -a "$USER" -s 'sub2api-imagegen:gateway.example.com' -w
-```
+更新时下载最新 ZIP，再运行对应安装入口。输入网关时直接按回车可沿用已保存的地址。需要换 Key 时，从终端运行 macOS 的 `./Install-Mac.command --change-key` 或 Windows 的 `Install-Windows.cmd -ChangeKey`。
+
+### 手动安装
+
+将 `skills/sub2api-imagegen` 复制到个人 `.agents/skills/` 目录，或团队项目的 `.agents/skills/`。手动使用时需准备 Python 3.10 及以上，并在 Codex 的运行环境中配置 `SUB2API_BASE_URL` 和 `SUB2API_API_KEY`。网关地址可含 `/v1`。如果后台使用自定义模型别名，可设置 `SUB2API_IMAGE_MODEL`。
 
 ## 使用
 

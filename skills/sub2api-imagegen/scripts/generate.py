@@ -6,13 +6,13 @@ import os
 from pathlib import Path
 import re
 import struct
-import subprocess
 import sys
 from uuid import uuid4
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from settings import credential_store, gateway, load_settings
 
 IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg",
                ".jpeg": "image/jpeg", ".webp": "image/webp"}
@@ -59,21 +59,9 @@ def read_key(ask_key, service):
         return getpass.getpass("输入 Sub2API 客户端 Key（不会回显）: ").strip()
 
     key = os.environ.get("SUB2API_API_KEY", "").strip()
-    if key or sys.platform != "darwin":
+    if key or sys.platform not in {"darwin", "win32"}:
         return key
-
-    try:
-        result = subprocess.run(
-            ["security", "find-generic-password", "-s", service,
-             "-a", getpass.getuser(), "-w"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
-    return result.stdout.strip() if result.returncode == 0 else ""
+    return credential_store(service).read().strip()
 
 
 def save_image(data, output_dir):
@@ -126,20 +114,14 @@ def main():
     if len(args.image) > 16:
         parser.error("最多支持 16 张参考图")
     try:
-        base = urlsplit(args.base_url.strip())
-        if not (base.scheme == "https" and base.hostname and base.username is None
-                and not base.query and not base.fragment and not base.netloc.endswith(":")):
-            parser.error("请用 SUB2API_BASE_URL 或 --base-url 设置 HTTPS 网关地址")
-        port = base.port
-        authority = base.hostname.lower() + (f":{port}" if port and port != 443 else "")
-        base_url = base.geturl().rstrip("/")
-        api_root = base_url if base.path.rstrip("/").endswith("/v1") else base_url + "/v1"
+        base_url = args.base_url or load_settings().get("base_url", "")
+        api_root, service = gateway(base_url)
         text = args.prompt if args.prompt is not None else args.prompt_file.read_text(encoding="utf-8")
         if not text.strip():
             parser.error("请输入非空提示词")
-        key = read_key(args.ask_key, f"sub2api-imagegen:{authority}")
+        key = read_key(args.ask_key, service)
         if not key:
-            parser.error("请配置 SUB2API_API_KEY，或在本机终端使用 --ask-key")
+            parser.error("请运行一键安装器配置 Key，或在本机终端使用 --ask-key")
         output_dir = args.output_dir.resolve()
         output_dir.mkdir(parents=True, exist_ok=True)
     except (OSError, ValueError) as error:
