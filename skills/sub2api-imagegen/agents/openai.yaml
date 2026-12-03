@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sub2API Image Generation and Editing"
+  short_description: "Generate and edit images through Sub2API"
+  default_prompt: "用 $sub2api-imagegen 生成一张产品概念图，或根据我提供的图片进行编辑。"
