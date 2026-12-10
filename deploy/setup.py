@@ -8,7 +8,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 
 from native_prompt import PromptCancelled, prompt as native_prompt
 
@@ -19,6 +19,10 @@ from settings import APP_DIR, CONFIG, credential_store, gateway, load_settings
 
 def configure(change_key, gui=False):
     previous = load_settings().get("base_url", "")
+    if previous and not change_key:
+        _, service = gateway(previous)
+        if credential_store(service).read():
+            return
     suffix = f" [{previous}]" if previous else ""
     if gui:
         base_url = native_prompt("Sub2API HTTPS 网关地址", previous).strip()
@@ -43,34 +47,50 @@ def configure(change_key, gui=False):
         os.replace(config, CONFIG)
 
 
+def skill_files(root):
+    return {
+        path.relative_to(root): path.read_bytes()
+        for path in root.rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
+    }
+
+
 def install_skill():
-    skills = Path.home() / ".agents" / "skills"
+    agents = Path.home() / ".agents"
+    skills = agents / "skills"
     skills.mkdir(parents=True, exist_ok=True)
     target = skills / SOURCE.name
     if target.is_symlink() or (target.exists() and not target.is_dir()):
         raise OSError(f"安装路径不是普通目录：{target}")
+    if target.is_dir() and skill_files(target) == skill_files(SOURCE):
+        return target, "up_to_date"
+
     with TemporaryDirectory(prefix=".sub2api-install-", dir=skills) as work:
         staged = Path(work) / SOURCE.name
-        backup = Path(work) / "previous"
         shutil.copytree(SOURCE, staged, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-        subprocess.run([sys.executable, str(staged / "scripts" / "generate.py"), "--help"],
+        subprocess.run([sys.executable, "-B", str(staged / "scripts" / "generate.py"), "--help"],
                        stdout=subprocess.DEVNULL, check=True)
+        backup = None
         if target.exists():
+            backups = agents / "sub2api-backups"
+            backups.mkdir(exist_ok=True)
+            backup = Path(mkdtemp(prefix="previous-", dir=backups)) / SOURCE.name
             target.rename(backup)
         try:
             staged.rename(target)
         except OSError:
-            if backup.exists():
+            if backup is not None:
                 backup.rename(target)
+                backup.parent.rmdir()
             raise
-    return target
+    return target, "updated" if backup is not None else "installed"
 
 
-def record_status(state):
+def record_status(state, version, action=None):
     APP_DIR.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=APP_DIR) as work:
         temporary = Path(work) / "install-status.json"
-        temporary.write_text(json.dumps({"status": state}) + "\n", encoding="utf-8")
+        temporary.write_text(json.dumps({"status": state, "version": version, "action": action}) + "\n", encoding="utf-8")
         os.replace(temporary, APP_DIR / "install-status.json")
 
 
@@ -83,12 +103,13 @@ def main():
     if args.install_only and (args.change_key or args.gui):
         parser.error("--install-only 不能与 --change-key 或 --gui 同时使用")
     try:
-        record_status("failed")
-        target = install_skill()
+        version = (SOURCE / "VERSION").read_text(encoding="utf-8").strip()
+        record_status("failed", version)
+        target, action = install_skill()
     except (OSError, subprocess.CalledProcessError) as error:
         raise SystemExit(f"安装未完成：{error}") from None
 
-    record_status("installed_configuration_pending")
+    record_status("installed_configuration_pending", version, action)
     if not args.install_only:
         try:
             configure(args.change_key, args.gui)
@@ -97,8 +118,9 @@ def main():
             return
         except (OSError, ValueError) as error:
             raise SystemExit(f"Skill 已安装，配置未完成：{error}") from None
-        record_status("ready")
-    print(f"安装成功：{target}")
+        record_status("ready", version, action)
+    result = {"installed": "安装成功", "updated": "更新成功", "up_to_date": "已是此版本，保留现有文件"}
+    print(f"{result[action]}：{version} · {target}")
     print("打开 Codex 新会话，输入 $sub2api-imagegen 开始使用。")
 
 

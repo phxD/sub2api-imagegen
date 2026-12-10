@@ -6,13 +6,13 @@
 
 把下面这句话复制到 Codex 新会话：
 
-> 请读取 https://github.com/phxD/sub2api-imagegen/blob/main/deploy/README.md ，按文档在我的电脑上一键安装 Sub2API 生图和改图 Skill。自动识别 macOS 或 Windows，补齐运行环境；网关和 Key 只在本机弹窗输入，安装时不要发起生图或改图请求。
+> 请读取 https://github.com/phxD/sub2api-imagegen/blob/main/deploy/README.md ，按文档从 GitHub Releases 安装或更新我电脑上的 Sub2API 生图和改图 Skill。复用已有网关和 Key，只检查安装结果，不发起生图或改图请求。
 
 详细步骤见[设计团队部署说明](deploy/README.md)。
 
 ## Windows / macOS 一键部署
 
-1. 打开仓库，点 **Code → Download ZIP**，解压完整压缩包。仓库是私有时，使用有访问权限的 GitHub 账号下载。
+1. 下载[最新稳定版安装包](https://github.com/phxD/sub2api-imagegen/releases/latest/download/sub2api-imagegen-team.zip)并完整解压。
 2. 按系统双击安装入口。
 
    | 系统 | 安装入口 |
@@ -23,9 +23,9 @@
 3. 首次按提示输入自己的 **Sub2API HTTPS 网关地址**和**客户端 Key**。Key 从终端输入时不会回显，并保存在 macOS 钥匙串或 Windows 凭据管理器。
 4. 打开 Codex 的新会话，输入 `$sub2api-imagegen`。如果安装器刚补装了 Codex CLI，首次启动时用自己的账号登录。
 
-安装器复用 Python 3.10 及以上版本；缺少时，通过 Astral 官方 uv 安装独立的 Python 3.12。未检测到 Codex 客户端或 CLI 时，使用 OpenAI 官方安装程序补装 CLI。安装在当前用户目录，不需要 Git、Node.js 或管理员权限。首次下载依赖需要联网。安装过程不调用生图接口。 如果 macOS 无法双击启动，打开解压后的目录，在终端执行 `bash ./Install-Mac.command`。
+安装器复用 Python 3.10 及以上版本；缺少时，通过 Astral 官方 uv 安装独立的 Python 3.12。未检测到 Codex 客户端或 CLI 时，使用 OpenAI 官方安装程序补装 CLI。安装在当前用户目录，不需要 Git、Node.js 或管理员权限。首次下载依赖需要联网。安装过程不调用生图接口。如果 macOS 无法双击启动，打开解压后的目录，在终端执行 `bash ./Install-Mac.command`。
 
-更新时下载最新 ZIP，再运行对应安装入口。输入网关时直接按回车可沿用已保存的地址。需要换 Key 时，从终端运行 macOS 的 `./Install-Mac.command --change-key` 或 Windows 的 `Install-Windows.cmd -ChangeKey`。
+更新时使用同一句话，或下载最新稳定版并重新运行安装入口。安装器会复用已有网关和 Key，文件完整且版本相同时跳过覆盖。需要更换网关或 Key 时，从终端运行 macOS 的 `./Install-Mac.command --change-key` 或 Windows 的 `Install-Windows.cmd -ChangeKey`。
 
 ### 手动安装
 
